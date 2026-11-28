@@ -782,6 +782,8 @@ module.exports = grammar({
         "memcpy",
         "memmove",
         "memset",
+        "volatile_read",
+        "volatile_write",
       )),
       ")",
     ),

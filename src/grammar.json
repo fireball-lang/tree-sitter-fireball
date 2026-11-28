@@ -5376,6 +5376,14 @@
               {
                 "type": "STRING",
                 "value": "memset"
+              },
+              {
+                "type": "STRING",
+                "value": "volatile_read"
+              },
+              {
+                "type": "STRING",
+                "value": "volatile_write"
               }
             ]
           }

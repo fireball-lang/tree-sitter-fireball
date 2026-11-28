@@ -1427,6 +1427,14 @@
           {
             "type": "syscall",
             "named": false
+          },
+          {
+            "type": "volatile_read",
+            "named": false
+          },
+          {
+            "type": "volatile_write",
+            "named": false
           }
         ]
       }
@@ -2701,6 +2709,14 @@
   },
   {
     "type": "void",
+    "named": false
+  },
+  {
+    "type": "volatile_read",
+    "named": false
+  },
+  {
+    "type": "volatile_write",
     "named": false
   },
   {
