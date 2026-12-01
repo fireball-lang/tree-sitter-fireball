@@ -661,6 +661,7 @@ module.exports = grammar({
       $.identifier_type,
       $.option_type,
       $.slice_type,
+      $.variadic_type,
     ),
 
     primitive_type: $ => choice(
@@ -728,6 +729,11 @@ module.exports = grammar({
       field("mut", optional("mut")),
       "[",
       "]",
+      field("type", $.type),
+    ),
+
+    variadic_type: $ => seq(
+      "...",
       field("type", $.type),
     ),
 
