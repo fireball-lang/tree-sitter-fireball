@@ -597,7 +597,7 @@ module.exports = grammar({
 
     postfix_expr: $ => prec(14, seq(
       field("expr", $.expr),
-      choice("++", "--", "?"),
+      choice("++", "--", "?", "..."),
     )),
 
     binary_expr: $ => choice(
