@@ -385,6 +385,7 @@ module.exports = grammar({
       $.match,
       $.while,
       $.for,
+      $.for_each,
       $.return,
       $.break,
       $.continue,
@@ -457,6 +458,21 @@ module.exports = grammar({
       choice(field("initializer", $.stmt), ";"), // initializer
       optional(field("condition", $.expr)), ";", // condition
       optional(field("increment", $.expr)),      // increment
+      ")",
+      field("body", $.stmt),
+    ),
+
+    for_each: $ => seq(
+      "for",
+      "(",
+      "var",
+      field("binding_name", $.identifier),
+      optional(seq(
+        ":",
+        field("binding_type", $.type),
+      )),
+      "in",
+      field("expr", $.expr),
       ")",
       field("body", $.stmt),
     ),
