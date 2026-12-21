@@ -432,6 +432,10 @@
           "named": true
         },
         {
+          "type": "derive_attribute",
+          "named": true
+        },
+        {
           "type": "extern_attribute",
           "named": true
         },
@@ -704,6 +708,22 @@
         "types": [
           {
             "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "derive_attribute",
+    "named": true,
+    "fields": {
+      "interface": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -2587,6 +2607,10 @@
   },
   {
     "type": "deprecated",
+    "named": false
+  },
+  {
+    "type": "derive",
     "named": false
   },
   {

@@ -772,6 +772,7 @@ module.exports = grammar({
       $.repr_attribute,
       $.cfg_attribute,
       $.deprecated_attribute,
+      $.derive_attribute,
     ),
 
     required_attribute: $ => "required",
@@ -836,6 +837,13 @@ module.exports = grammar({
         field("message", $.string),
         ")",
       )),
+    ),
+
+    derive_attribute: $ => seq(
+      "derive",
+      "(",
+      comma_list("interface", $.identifier),
+      ")",
     ),
 
     // Cfg Predicates
