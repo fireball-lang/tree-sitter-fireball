@@ -386,6 +386,7 @@ module.exports = grammar({
       $.while,
       $.for,
       $.for_each,
+      $.defer,
       $.return,
       $.break,
       $.continue,
@@ -475,6 +476,11 @@ module.exports = grammar({
       field("expr", $.expr),
       ")",
       field("body", $.stmt),
+    ),
+
+    defer: $ => seq(
+      "defer",
+      field("stmt", $.stmt),
     ),
 
     return: $ => seq(

@@ -2234,6 +2234,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "defer"
+        },
+        {
+          "type": "SYMBOL",
           "name": "return"
         },
         {
@@ -2712,6 +2716,23 @@
         {
           "type": "FIELD",
           "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "stmt"
+          }
+        }
+      ]
+    },
+    "defer": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "defer"
+        },
+        {
+          "type": "FIELD",
+          "name": "stmt",
           "content": {
             "type": "SYMBOL",
             "name": "stmt"
