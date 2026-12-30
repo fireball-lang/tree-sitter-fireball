@@ -74,6 +74,11 @@ module.exports = grammar({
   ],
 
   conflicts: $ => [
+    [$.func, $._type_identifier],
+    [$.slice_type, $._type_identifier],
+    [$.pointer_type, $._type_identifier],
+    [$.reference_type, $._type_identifier],
+    [$.identifier_type, $._type_identifier],
   ],
 
   supertypes: $ => [
@@ -85,7 +90,7 @@ module.exports = grammar({
 
   rules: {
     source_file: $ => repeat(choice(
-      $.decl,
+      prec(1, $.decl),
 
       // For highlighting types, e.g. in hover snippets
       $.type,
@@ -163,8 +168,10 @@ module.exports = grammar({
 
     field: $ => seq(
       field("attr_group", repeat($.attribute_group)),
-      optional("pub"),
-      field("name", $.identifier),
+      choice(
+        seq("pub", field("name", choice($.identifier, alias("pub", $.identifier)))),
+        field("name", choice($.identifier, alias("pub", $.identifier))),
+      ),
       ":",
       field("type", $.type),
     ),
@@ -335,7 +342,6 @@ module.exports = grammar({
       )),
       "(",
       choice(
-        comma_list("param", choice($.param, "...")),
         seq(
           field("receiver", seq(
             optional("mut"),
@@ -346,6 +352,7 @@ module.exports = grammar({
             comma_list("param", choice($.param, "...")),
           )),
         ),
+        comma_list("param", choice($.param, "...")),
       ),
       ")",
       field("returns", optional($.type)),
@@ -357,7 +364,11 @@ module.exports = grammar({
 
     param: $ => seq(
       optional(seq(
-        field("name", $.identifier),
+        field("name", choice(
+          $.identifier,
+          alias("mut", $.identifier),
+          alias("func", $.identifier),
+        )),
         ":",
       )),
       field("type", $.type),
@@ -729,7 +740,7 @@ module.exports = grammar({
       field("pointee", $.type),
     )),
 
-    func_type: $ => prec.left(0, seq(
+    func_type: $ => prec.left(1, seq(
       "func",
       "(",
       comma_list("param", choice($.param, "...")),
@@ -737,9 +748,18 @@ module.exports = grammar({
       field("returns", optional($.type)),
     )),
 
-    identifier_type: $ => prec.left(seq(
-      field("mut", optional("mut")),
-      field("path", identifier_path($.identifier, $.type, false)),
+    _type_identifier: $ => choice(
+      $.identifier,
+      alias("func", $.identifier),
+      alias("mut", $.identifier),
+    ),
+
+    identifier_type: $ => prec.left(choice(
+      seq(
+        field("mut", "mut"),
+        field("path", identifier_path($._type_identifier, $.type, false)),
+      ),
+      field("path", identifier_path($._type_identifier, $.type, false)),
     )),
 
     option_type: $ => seq(
