@@ -74,7 +74,7 @@ module.exports = grammar({
   ],
 
   conflicts: $ => [
-    [$.func, $._type_identifier],
+    [$._func_signature, $._type_identifier],
     [$.slice_type, $._type_identifier],
     [$.pointer_type, $._type_identifier],
     [$.reference_type, $._type_identifier],
@@ -89,12 +89,15 @@ module.exports = grammar({
   ],
 
   rules: {
-    source_file: $ => repeat(choice(
-      prec(1, $.decl),
+    source_file: $ => choice(
+      repeat1(choice(
+        prec(1, $.decl),
+        $.type,
+      )),
 
-      // For highlighting types, e.g. in hover snippets
-      $.type,
-    )),
+      // Partial snippets used for hover highlighting.
+      $.hover_snippet,
+    ),
 
     // Declarations
 
@@ -139,6 +142,13 @@ module.exports = grammar({
     type_alias: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._type_alias_signature,
+      "=",
+      field("type", $.type),
+      ";",
+    ),
+
+    _type_alias_signature: $ => seq(
       "type",
       field("name", $.identifier),
       optional(seq(
@@ -146,14 +156,18 @@ module.exports = grammar({
         comma_list("type_param", $.type_param),
         "]",
       )),
-      "=",
-      field("type", $.type),
-      ";",
     ),
 
     struct: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._struct_header,
+      "{",
+      comma_list("field", $.field),
+      "}",
+    ),
+
+    _struct_header: $ => seq(
       "struct",
       field("name", $.identifier),
       optional(seq(
@@ -161,9 +175,6 @@ module.exports = grammar({
         comma_list("type_param", $.type_param),
         "]",
       )),
-      "{",
-      comma_list("field", $.field),
-      "}",
     ),
 
     field: $ => seq(
@@ -179,15 +190,19 @@ module.exports = grammar({
     enum: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._enum_header,
+      "{",
+      comma_list("case", $.enum_case),
+      "}",
+    ),
+
+    _enum_header: $ => seq(
       "enum",
       field("name", $.identifier),
       optional(seq(
         ":",
         field("type", $.type),
       )),
-      "{",
-      comma_list("case", $.enum_case),
-      "}",
     ),
 
     enum_case: $ => seq(
@@ -201,6 +216,13 @@ module.exports = grammar({
     union: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._union_header,
+      "{",
+      repeat(field("case", $.union_case)),
+      "}",
+    ),
+
+    _union_header: $ => seq(
       "union",
       field("name", $.identifier),
       optional(seq(
@@ -208,9 +230,6 @@ module.exports = grammar({
         comma_list("type_param", $.type_param),
         "]",
       )),
-      "{",
-      repeat(field("case", $.union_case)),
-      "}",
     ),
 
     union_case: $ => seq(
@@ -232,6 +251,17 @@ module.exports = grammar({
     interface: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._interface_header,
+      "{",
+      repeat(choice(
+        field("assoc_type", $.associated_type),
+        field("assoc_const", $.associated_const),
+        field("func", $.func),
+      )),
+      "}",
+    ),
+
+    _interface_header: $ => seq(
       "interface",
       field("name", $.identifier),
       optional(seq(
@@ -243,13 +273,6 @@ module.exports = grammar({
         ":",
         comma_list("dependency", $.type),
       )),
-      "{",
-      repeat(choice(
-        field("assoc_type", $.associated_type),
-        field("assoc_const", $.associated_const),
-        field("func", $.func),
-      )),
-      "}",
     ),
 
     impl: $ => prec(1, seq(
@@ -303,20 +326,29 @@ module.exports = grammar({
     const: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._const_signature,
+      "=",
+      field("value", $.expr),
+      ";",
+    ),
+
+    _const_signature: $ => seq(
       "const",
       field("name", $.identifier),
       optional(seq(
         ":",
         field("type", $.type),
       )),
-      "=",
-      field("value", $.expr),
-      ";",
     ),
 
     global_var: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._global_var_signature,
+      ";",
+    ),
+
+    _global_var_signature: $ => seq(
       "var",
       field("name", $.identifier),
       optional(seq(
@@ -327,12 +359,19 @@ module.exports = grammar({
         "=",
         field("initializer", $.expr),
       )),
-      ";",
     ),
 
     func: $ => seq(
       field("attr_group", repeat($.attribute_group)),
       optional("pub"),
+      $._func_signature,
+      choice(
+        field("body", $.block),
+        ";",
+      ),
+    ),
+
+    _func_signature: $ => seq(
       "func",
       field("name", $.identifier),
       optional(seq(
@@ -356,10 +395,6 @@ module.exports = grammar({
       ),
       ")",
       field("returns", optional($.type)),
-      choice(
-        field("body", $.block),
-        ";",
-      ),
     ),
 
     param: $ => seq(
@@ -893,6 +928,75 @@ module.exports = grammar({
       "(",
       comma_list("predicate", $.cfg_predicate),
       ")",
+    ),
+
+    // Hover
+
+    hover_snippet: $ => choice(
+      $.hover_func,
+      $.hover_struct,
+      $.hover_enum,
+      $.hover_union,
+      $.hover_interface,
+      $.hover_type_alias,
+      $.hover_const,
+      $.hover_global_var,
+      $.hover_type_param,
+      $.hover_enum_case,
+      $.hover_union_case,
+    ),
+
+    hover_func: $ => alias($._func_signature, $.func),
+    hover_struct: $ => alias($._struct_header, $.struct),
+    hover_enum: $ => alias($._enum_header, $.enum),
+    hover_union: $ => alias($._union_header, $.union),
+    hover_interface: $ => alias($._interface_header, $.interface),
+
+    hover_type_alias: $ => alias(seq(
+      $._type_alias_signature,
+      optional(seq(
+        "=",
+        field("type", $.type),
+      )),
+    ), $.type_alias),
+
+    hover_const: $ => alias(seq(
+      $._const_signature,
+      optional(seq(
+        "=",
+        field("value", $.expr),
+      )),
+    ), $.const),
+
+    hover_global_var: $ => alias($._global_var_signature, $.global_var),
+
+    hover_type_param: $ => alias(seq(
+      field("name", $.identifier),
+      ":",
+      field("constraint", $.type),
+      repeat(seq(
+        "+",
+        field("constraint", $.type),
+      )),
+    ), $.type_param),
+
+    hover_enum_case: $ => seq(
+      field("path", $.identifier_expr),
+      "=",
+      field("value", $.expr),
+    ),
+
+    hover_union_case: $ => seq(
+      field("path", $.identifier_expr),
+      "{",
+      comma_list("field", $.hover_case_field),
+      "}",
+    ),
+
+    hover_case_field: $ => seq(
+      field("name", $.identifier),
+      ":",
+      field("type", $.type),
     ),
 
     // Other
